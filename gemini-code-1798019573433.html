@@ -1,0 +1,1763 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Studio Photobooth</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f8f5f0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Instrument+Serif:ital@0;1&family=Trirong:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --paper:#f8f5f0;
+  --paper-deep:rgba(0,0,0,0.05);
+  --card:#fffdfa;
+  --ink:#1f1b18;
+  --ink-soft:#6c635a;
+  --ink-muted:#9a9085;
+  --line:rgba(0,0,0,0.1);
+  --line-strong:rgba(0,0,0,0.2);
+  --accent:#1f1b18;
+  --accent-hover:#342d28;
+  --live:#b84a39;
+  
+  --shadow-soft:0 18px 46px -22px rgba(31,27,24,.18);
+  --shadow-print:0 28px 60px -24px rgba(31,27,24,.28),0 4px 14px -4px rgba(31,27,24,.08);
+  
+  --radius-xl:24px;
+  --radius-lg:18px;
+  --radius-md:12px;
+  
+  --font-display:"Instrument Serif","Cormorant Garamond","Trirong",serif;
+  --font-serif:"Trirong","Cormorant Garamond",serif;
+  --font-ui:"Anuphan",sans-serif;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;
+  width:100%;
+  height:100%;
+  background:var(--paper);
+  color:var(--ink);
+  font:400 15px/1.45 var(--font-ui);
+  letter-spacing:-0.015em;
+  user-select:none;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+  cursor:none; /* Kiosk Mode cursor */
+  transition: background-color 0.4s ease;
+}
+
+body.mouse-active { cursor: default; }
+body.mouse-active button, body.mouse-active select, body.mouse-active input { cursor: pointer; }
+
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:50;
+  opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+h1,h2{margin:0;font-weight:400;line-height:1}
+h1{
+  font-family:var(--font-display);
+  font-size:clamp(3.8rem,7.5vw,6.4rem);
+  line-height:.9;
+  letter-spacing:-0.038em;
+  color:var(--ink);
+  white-space: pre-line;
+}
+h2{
+  font-family:var(--font-serif);
+  font-weight:500;
+  font-size:clamp(1.35rem,2.4vw,1.9rem);
+  line-height:1.18;
+  letter-spacing:-0.025em;
+}
+
+.eyebrow{
+  font-family:var(--font-ui);
+  font-size:.69rem;
+  font-weight:500;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ink-muted);
+}
+
+button{
+  font:500 .92rem/1 var(--font-ui);
+  letter-spacing:-0.015em;
+  min-height:46px;
+  padding:0 22px;
+  border:1px solid var(--line-strong);
+  border-radius:999px;
+  background:var(--card);
+  color:var(--ink);
+  transition:transform .15s cubic-bezier(0.2, 0.9, 0.4, 1),
+              background-color .2s ease,border-color .2s ease,
+              color .2s ease,box-shadow .2s ease,opacity .2s ease;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  white-space:nowrap;
+}
+button:hover:not(:disabled){border-color:var(--ink)}
+button:active:not(:disabled){transform:scale(.96)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+button.main,button.sel{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fffdfa;
+}
+button.main:hover:not(:disabled){background:var(--accent-hover);border-color:var(--accent-hover)}
+button:disabled{opacity:.35;}
+button.ghost{
+  background:transparent;
+  border-color:var(--line);
+  color:var(--ink-soft);
+  min-height:40px;
+  padding:0 16px;
+  font-size:.84rem;
+}
+button.ghost:hover:not(:disabled){border-color:var(--ink);color:var(--ink);background:var(--card)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+[hidden]{display:none!important}
+
+/* Screen Transitions */
+.screen{
+  display:none;
+  position:relative;
+  width:100%;
+  height:100vh;
+  height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow:hidden;
+  flex-direction:column;
+  opacity: 0;
+}
+.screen.on{
+  display:flex;
+  animation: screenFadeIn 0.4s cubic-bezier(0.2, 0.9, 0.4, 1) forwards;
+}
+@keyframes screenFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.topbar{
+  flex:0 0 54px;
+  height:54px;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  padding:0 clamp(18px,3vw,36px);
+  border-bottom:1px solid var(--line);
+  background:rgba(255,255,255,0.4);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  z-index:10;
+}
+.topbar-left{justify-self:start;display:flex;align-items:center;gap:10px}
+.topbar-right{justify-self:end;display:flex;align-items:center;gap:10px}
+
+.steps{
+  display:flex;
+  align-items:center;
+  gap:clamp(14px,2.4vw,28px);
+  margin:0;
+  padding:0;
+  list-style:none;
+  font-size:.8rem;
+  letter-spacing:-0.01em;
+}
+.steps li{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  color:var(--ink-muted);
+  font-weight:400;
+  transition:color .3s;
+}
+.steps li.step-pay[hidden] { display: none !important; }
+.steps li::before{
+  font-family:var(--font-display);
+  font-style:italic;
+  font-size:1.05rem;
+  letter-spacing:-0.02em;
+  opacity:.7;
+}
+.steps li:nth-child(1)::before{content:"01"}
+.steps li:nth-child(2)::before{content:"02"}
+.steps li:nth-child(3)::before{content:"03"}
+.steps li:nth-child(4)::before{content:"04"}
+.steps li.now{
+  color:var(--ink);
+  font-weight:600;
+}
+.steps li.now::before{opacity:1}
+.steps li:not(:last-child)::after{
+  content:"";
+  width:18px;
+  height:1px;
+  background:var(--line-strong);
+  margin-left:8px;
+  opacity:.65;
+}
+
+.back-btn{
+  min-height:36px;
+  padding:0 14px 0 11px;
+  font-size:.82rem;
+  border-color:transparent;
+  background:transparent;
+  color:var(--ink-soft);
+}
+.back-btn:hover:not(:disabled){
+  background:var(--card);
+  border-color:var(--line);
+  color:var(--ink);
+}
+
+/* ==================== 1. HOME ==================== */
+#home{
+  background:
+    radial-gradient(circle at 82% 24%,rgba(255,255,255,.4),transparent 50%),
+    radial-gradient(circle at 12% 88%,rgba(255,255,255,.3),transparent 45%),
+    var(--paper);
+}
+.home-top{
+  flex:0 0 56px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px clamp(20px,3.6vw,44px) 0;
+}
+#gear, #fsBtn{
+  width:42px;
+  height:42px;
+  min-height:42px;
+  padding:0;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:rgba(255,253,250,.72);
+  color:var(--ink-soft);
+  font-size:1.05rem;
+  opacity:.72;
+}
+#gear:hover, #fsBtn:hover{opacity:1;color:var(--ink);border-color:var(--ink);background:var(--card)}
+.home-top-right { display: flex; gap: 8px; }
+
+.home-grid{
+  flex:1;
+  min-height:0;
+  display:grid;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr);
+  align-items:center;
+  gap:clamp(24px,4vw,64px);
+  padding:clamp(10px,2vh,24px) clamp(28px,5.2vw,76px) clamp(24px,4vh,44px);
+  max-width:1440px;
+  width:100%;
+  margin:0 auto;
+}
+.home-copy{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:clamp(18px,3vh,32px);
+  min-width:0;
+}
+#logo{
+  max-width:min(340px,75%);
+  max-height:16vh;
+  object-fit:contain;
+  display:block;
+}
+#addLogo{
+  min-height:42px;
+  padding:0 20px;
+  border:1px dashed var(--line-strong);
+  border-radius:999px;
+  background:rgba(255,253,250,.55);
+  color:var(--ink-soft);
+  font-size:.86rem;
+  font-weight:500;
+}
+#addLogo:hover{border-color:var(--ink);color:var(--ink);background:var(--card)}
+
+.home-lead{
+  margin:0;
+  font-size:clamp(.95rem,1.3vw,1.1rem);
+  color:var(--ink-soft);
+  letter-spacing:-0.015em;
+  line-height:1.6;
+  max-width:32em;
+}
+.home-cta{
+  display:flex;
+  align-items:center;
+  gap:22px;
+  margin-top:8px;
+}
+#start{
+  min-width:clamp(230px,24vw,320px);
+  min-height:clamp(64px,8.5vh,80px);
+  padding:0 38px;
+  font-family:var(--font-display);
+  font-size:clamp(1.8rem,2.6vw,2.3rem);
+  letter-spacing:-0.015em;
+  box-shadow:0 20px 40px -16px rgba(31,27,24,.48),0 0 0 8px rgba(31,27,24,.05);
+}
+#start::after{
+  content:"→";
+  font-family:var(--font-ui);
+  font-size:1.25rem;
+  font-weight:300;
+  margin-left:8px;
+  transition:transform .25s ease;
+}
+#start:hover::after{transform:translateX(6px)}
+.home-meta{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  font-size:.8rem;
+  color:var(--ink-muted);
+  letter-spacing:-0.01em;
+}
+.home-meta b{color:var(--ink);font-weight:500}
+
+.home-visual{
+  height:100%;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+#heroBg{
+  width: 100%;
+  height: 85%;
+  border-radius: var(--radius-xl);
+  object-fit: cover;
+  background: var(--paper-deep);
+  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--line);
+  transition: opacity 0.3s ease;
+}
+
+.home-foot{
+  flex:0 0 40px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 clamp(28px,5.2vw,76px) 16px;
+  border-top:1px solid rgba(0,0,0,.08);
+  font-size:.72rem;
+  color:var(--ink-muted);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+
+/* ==================== 2. PICK FRAME ==================== */
+.pick-body{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  padding:clamp(16px,2.6vh,32px) clamp(24px,4.2vw,56px) clamp(18px,3vh,34px);
+  gap:clamp(14px,2.2vh,26px);
+  max-width:1320px;
+  width:100%;
+  margin:0 auto;
+}
+.section-head{
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+}
+.fmt-tabs{
+  display:inline-flex;
+  background:var(--paper-deep);
+  padding:6px;
+  border-radius:999px;
+  gap:4px;
+}
+.fmt-tabs button{
+  min-height:40px;
+  border:none;
+  background:transparent;
+  color:var(--ink-soft);
+  font-size:.86rem;
+  font-weight:600;
+  padding:0 24px;
+  box-shadow:none;
+}
+.fmt-tabs button.sel{
+  background:var(--card);
+  color:var(--ink);
+  box-shadow:0 4px 14px -4px rgba(31,27,24,.18);
+}
+
+#frames{
+  counter-reset:frame;
+  flex:1;
+  min-height:0;
+  width:100%;
+  display:flex; 
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:clamp(20px,3.5vw,48px);
+  align-items:center;
+}
+#frames button{
+  counter-increment:frame;
+  position:relative;
+  flex: 0 0 auto;
+  width:clamp(180px, 22vw, 290px);
+  max-height:100%;
+  min-height:0;
+  aspect-ratio:2/3;
+  padding: 0;
+  border-radius:16px;
+  border:1px solid var(--line);
+  background:var(--card);
+  box-shadow:var(--shadow-soft);
+  overflow:visible;
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.4, 1), box-shadow 0.25s ease, border-color 0.2s;
+}
+
+#frames button .img-wrap {
+  position: absolute;
+  inset: clamp(10px, 1.4vh, 16px);
+  border-radius: 6px;
+  background: var(--paper-deep);
+  overflow: hidden;
+}
+
+#frames button img{
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:contain; 
+}
+
+#frames button::before{
+  content:"0" counter(frame);
+  position:absolute;
+  bottom:-26px;
+  left:50%;
+  transform:translateX(-50%);
+  font-family:var(--font-display);
+  font-style:italic;
+  font-size:1.05rem;
+  color:var(--ink-muted);
+  letter-spacing:.02em;
+  transition:color .2s;
+}
+#frames button.sel{
+  background:var(--card);
+  border-color:var(--ink);
+  box-shadow:0 0 0 1px var(--ink),0 28px 56px -22px rgba(31,27,24,.36);
+  transform:translateY(-6px);
+}
+#frames button.sel::before{color:var(--ink)}
+#frames button.sel::after{
+  content:"✓";
+  position:absolute;
+  top:-10px;
+  right:-10px;
+  width:30px;
+  height:30px;
+  border-radius:50%;
+  background:var(--ink);
+  color:var(--card);
+  font-family:var(--font-ui);
+  font-size:.86rem;
+  font-weight:600;
+  display:grid;
+  place-items:center;
+  box-shadow:0 6px 18px rgba(31,27,24,.3);
+}
+
+.pick-foot{
+  padding-top:16px;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+}
+#toNext{
+  min-width:220px;
+  min-height:54px;
+  padding:0 32px;
+  font-size:1rem;
+}
+
+/* ==================== 2.5 PAYMENT (หยอดเหรียญ) ==================== */
+.pay-body {
+  flex: 1; min-height: 0; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  padding: clamp(14px, 2.2vh, 28px);
+}
+.pay-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  padding: clamp(24px, 4vh, 48px);
+  text-align: center;
+  width: 100%; max-width: 520px;
+  box-shadow: var(--shadow-soft);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.pay-card h2 { font-size: clamp(1.4rem, 2.6vw, 1.8rem); margin-bottom: 4px; }
+.pay-desc { font-size: 0.95rem; color: var(--ink-soft); margin: 0; line-height: 1.5; }
+.pay-amount {
+  font-size: 4rem; font-family: var(--font-display); font-weight: 600; color: var(--ink);
+  display: flex; align-items: baseline; justify-content: center; gap: 8px; line-height: 1;
+}
+.pay-amount span:last-child {
+  font-size: 1.25rem; font-family: var(--font-ui); color: var(--ink-soft); font-weight: 400;
+}
+.pay-methods {
+  display: flex; gap: 24px; justify-content: center; margin: 12px 0 16px;
+}
+.pay-method {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 0.85rem; color: var(--ink-soft);
+}
+.pay-icon {
+  width: 90px; height: 90px; border-radius: 18px; background: var(--paper-deep); border: 1px solid var(--line); display: grid; place-items: center; position: relative; overflow: hidden;
+}
+.qrcode-mock {
+  background: repeating-linear-gradient(45deg, var(--line-strong) 0, var(--line-strong) 4px, transparent 4px, transparent 8px); opacity: 0.5;
+}
+.qrcode-mock::after {
+  content:"QR"; font-weight: 600; font-size: 1.2rem; color: var(--ink-soft); background: var(--paper-deep); padding: 4px 8px; border-radius: 4px;
+}
+.coin-mock::before {
+  content: "฿"; font-size: 1.8rem; font-weight: 600; color: var(--ink-soft);
+  width: 50px; height: 50px; border-radius: 50%; border: 3px dashed var(--ink-muted); display: grid; place-items: center;
+  animation: spin 6s linear infinite;
+}
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+.pay-status {
+  font-size: 1.05rem; font-weight: 600; color: var(--live);
+  padding: 16px; border-radius: 12px; background: rgba(184,74,57,0.08);
+  animation: pulseLive 2s infinite; transition: all 0.3s ease;
+}
+.pay-status.success {
+  background: rgba(76, 175, 80, 0.15); color: #2e7d32; animation: none;
+}
+.pay-actions {
+  display: flex; gap: 10px; margin-top: 8px;
+}
+.pay-actions button { flex: 1; }
+
+/* ==================== 3. CAMERA KIOSK (DARK & IMMERSIVE) ==================== */
+#cam {
+  background: #050505;
+  color: #fff;
+}
+#cam .topbar {
+  background: rgba(0,0,0,0.4);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+#cam .topbar .back-btn, #cam .topbar .steps li, #cam .topbar .eyebrow { color: #888; }
+#cam .topbar .steps li.now { color: #fff; }
+#cam .topbar .steps li:not(:last-child)::after { background: rgba(255,255,255,0.15); }
+#cam .live-pill { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.1); color: #aaa; }
+#cam .live-pill.is-live { color: #fff; }
+
+.cam-layout {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 14px 20px 24px; position: relative; width: 100%; overflow: hidden;
+}
+
+/* --- Top Controls --- */
+.cam-top-controls {
+  z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.shot-bar.dark { display: flex; gap: 6px; width: 140px; }
+.shot-bar.dark span {
+  flex: 1; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.15); transition: background .3s;
+}
+.shot-bar.dark span.filled { background: #fff; }
+.shot-bar.dark span.now { background: rgba(255,255,255,0.6); }
+
+/* --- Stage & Viewfinder --- */
+.cam-stage-wrap {
+  flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center;
+  position: relative; width: 100%; max-width: 1200px;
+}
+#stage {
+  height: 100%; max-height: 72vh; aspect-ratio: 522/684;
+  background: #111; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+  overflow: hidden; position: relative;
+}
+#view { width: 100%; height: 100%; display: block; object-fit: cover; }
+.vf-brackets { position: absolute; inset: 16px; pointer-events: none; z-index: 2; }
+.vf-brackets i { position: absolute; width: 24px; height: 24px; border: 2px solid rgba(255,255,255,0.6); }
+.vf-brackets i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-top-left-radius:6px}
+.vf-brackets i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-top-right-radius:6px}
+.vf-brackets i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-bottom-left-radius:6px}
+.vf-brackets i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-bottom-right-radius:6px}
+
+#stage[data-counting="1"]::after{
+  content:""; position:absolute; inset:0; z-index:3; pointer-events:none;
+  background:radial-gradient(circle, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.7) 100%);
+}
+#count{
+  position:absolute; inset:0; display:grid; place-items:center;
+  color:#fff; font-family:var(--font-display); font-style:italic;
+  font-size:clamp(8rem,24vh,15rem); line-height:1; text-shadow:0 14px 46px rgba(0,0,0,.6);
+  z-index:4; pointer-events:none;
+}
+#count.pop{animation:countPop .85s cubic-bezier(.16,1,.3,1)}
+
+/* --- Floating Thumbs --- */
+.floating-thumbs {
+  position: absolute; right: calc(50% - (522px/2) - 90px); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 10px; z-index: 10;
+}
+.floating-thumbs canvas, .floating-thumbs span {
+  width: 60px; height: 80px; border-radius: 6px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+  display: grid; place-items: center; object-fit: cover;
+  color: #888; font-family: var(--font-display); font-style: italic; font-size: 1.2rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4); transition: transform 0.2s;
+}
+.floating-thumbs canvas { cursor: pointer; border-color: rgba(255,255,255,0.4); }
+.floating-thumbs canvas:active { transform: scale(0.9); }
+
+/* --- Bottom Controls --- */
+.cam-bottom-controls {
+  width: 100%; max-width: 640px; display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center; z-index: 10; margin-top: 10px;
+}
+.cam-utils { display: flex; align-items: center; gap: 12px; }
+.cam-utils.left { justify-content: flex-end; padding-right: 20px; }
+.cam-utils.right { justify-content: flex-start; padding-left: 20px; }
+
+/* Dark Segment Controls */
+.seg.dark-seg {
+  display: grid; grid-auto-flow: column; gap: 4px; padding: 5px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.05); border-radius: 999px;
+}
+.seg.dark-seg button {
+  min-height: 38px; padding: 0 12px; border: 0; background: transparent;
+  color: #999; font-size: 0.8rem; box-shadow: none; border-radius: 999px;
+}
+.seg.dark-seg button.sel { background: #fff; color: #000; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.seg.dark-seg button:hover:not(:disabled):not(.sel) { color: #fff; background: rgba(255,255,255,0.1); }
+
+/* Icon Buttons */
+.icon-btn {
+  width: 46px; height: 46px; min-height: 46px; padding: 0; border-radius: 50%;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1);
+  color: #fff; font-size: 1.2rem; display: grid; place-items: center;
+}
+.icon-btn.sel { background: #fff; color: #000; border-color: #fff; }
+
+/* Shutter Button */
+.shutter-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.shutter-status { color: #ddd; font-size: 0.85rem; font-weight: 500; letter-spacing: 0.02em; }
+.shutter-btn {
+  width: 76px; height: 76px; min-height: 76px; padding: 0; border-radius: 50%;
+  background: #fff; border: 4px solid #000;
+  box-shadow: 0 0 0 4px #fff, 0 8px 24px rgba(0,0,0,0.5);
+  cursor: pointer; transition: transform 0.15s cubic-bezier(0.2, 0.9, 0.4, 1), box-shadow 0.15s;
+}
+.shutter-btn:active:not(:disabled) {
+  transform: scale(0.92); background: #e0e0e0; box-shadow: 0 0 0 4px #ccc, 0 4px 12px rgba(0,0,0,0.5);
+}
+.shutter-btn:disabled { opacity: 0.4; transform: scale(0.9); }
+
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 9999; }
+
+@media (max-width: 860px) {
+  .cam-layout { padding: 10px; }
+  .floating-thumbs {
+    position: static; transform: none; flex-direction: row; justify-content: center;
+    margin-top: 10px; width: 100%;
+  }
+  .floating-thumbs canvas, .floating-thumbs span { width: 45px; height: 60px; font-size: 1rem; }
+  .cam-bottom-controls { grid-template-columns: 1fr; gap: 16px; justify-items: center; }
+  .cam-utils { width: 100%; justify-content: center; padding: 0 !important; }
+  .cam-utils.left { order: 2; }
+  .shutter-wrap { order: 1; margin-bottom: 8px; }
+  .cam-utils.right { order: 3; }
+  #stage { max-height: 55vh; }
+}
+
+
+/* ==================== 4. RESULT & PRINT SLOT ==================== */
+.result-body{
+  flex:1; min-height:0; width:100%; max-width:none;
+  display:flex; align-items:center; justify-content:center;
+  padding:clamp(14px,2.2vh,28px) clamp(22px,4vw,64px) clamp(16px,2.6vh,30px);
+}
+.cols{
+  width:100%; max-width: 1400px; height:100%; min-height:0;
+  display:grid; grid-template-columns:minmax(0,1.1fr) minmax(360px,420px);
+  align-items:center; gap:clamp(26px,5vw,72px);
+}
+.result-preview{
+  height:100%; min-height:0; display:flex; align-items:center; justify-content:center;
+}
+
+/* REALISTIC SLOT ANIMATION CSS */
+.print-machine-wrapper {
+  position: relative; height: 100%; width: auto; aspect-ratio: 2/3;
+  padding-top: 28px; /* space for the slot hardware */
+  display: flex; flex-direction: column; align-items: center;
+}
+.slot-hardware {
+  position: absolute; top: 0; left: -16px; right: -16px; height: 44px;
+  background: linear-gradient(to bottom, #2a2522, #181513);
+  border-radius: 8px;
+  box-shadow: 0 12px 24px rgba(0,0,0,0.35), inset 0 2px 2px rgba(255,255,255,0.06);
+  z-index: 10; display: flex; align-items: flex-end; justify-content: center;
+  padding-bottom: 6px;
+}
+.slot-hole {
+  width: calc(100% - 40px); height: 7px;
+  background: #000; border-radius: 4px;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,1), 0 1px 0 rgba(255,255,255,0.08);
+}
+.print-machine {
+  position: relative; width: 100%; height: calc(100% - 14px);
+  overflow: hidden; z-index: 5;
+}
+#out {
+  width: 100%; height: 100%; object-fit: contain; background: #fff;
+  /* Initial hidden state above the slot */
+  transform: translateY(-105%) scale(0.96);
+  filter: brightness(0.6);
+  /* The bouncy, realistic drop curve */
+  transition: transform 3.2s cubic-bezier(0.34, 1.15, 0.64, 1), 
+              filter 3.2s ease, box-shadow 3.2s ease;
+}
+#out.printed {
+  transform: translateY(0) scale(1);
+  filter: brightness(1);
+  box-shadow: var(--shadow-print);
+}
+
+.result-card{
+  width:100%; max-height:100%; display:flex; flex-direction:column;
+  align-items:stretch; justify-content:center; gap:clamp(10px,1.6vh,16px);
+  padding:clamp(18px,2.8vh,30px) clamp(22px,2.8vw,32px);
+  background:var(--card); border:1px solid var(--line);
+  border-radius:var(--radius-xl); box-shadow:var(--shadow-soft); text-align:center;
+}
+.qr-zone{ display:flex; flex-direction:column; align-items:center; gap:10px; }
+#qr{
+  background:#fff; padding:12px; border-radius:16px; border:1px solid var(--line);
+  box-shadow:0 10px 24px -14px rgba(31,27,24,.25); display:inline-flex;
+  align-items:center; justify-content:center;
+}
+#qr canvas,#qr img{ width:clamp(134px,22vh,196px)!important; height:clamp(134px,22vh,196px)!important; display:block; }
+#msg{ font-size:.84rem; color:var(--ink-soft); line-height:1.45; min-height:1.2em; }
+.hairline{ width:100%; height:1px; background:var(--line); margin:4px 0; }
+#printBox{ display:flex; flex-direction:column; gap:10px; width:100%; }
+.stepper{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:5px 8px 5px 18px; border:1px solid var(--line); border-radius:999px; background:var(--paper);
+}
+.stepper-label{ font-size:.84rem; color:var(--ink-soft); font-weight:500; }
+.stepper-ctrl{ display:flex; align-items:center; gap:12px; }
+.stepper-ctrl button{
+  width:38px; height:38px; min-height:38px; padding:0; border-radius:50%;
+  border-color:var(--line-strong); font-size:1.1rem;
+}
+#copies{ min-width:48px; text-align:center; font-size:.95rem; font-weight:600; color:var(--ink); }
+.result-card button.main{min-height:clamp(50px,6.8vh,56px);width:100%;font-size:1rem;}
+.result-card > button, #printBox > button{min-height:clamp(44px,6vh,50px);width:100%;font-size:.88rem}
+.export-row{ display:flex; gap:10px; width:100%; }
+.export-row button{
+  flex:1; min-height:clamp(44px,6vh,48px); padding:0 14px; font-size:.84rem;
+  border-color:var(--line); background:var(--paper);
+}
+.result-home{
+  margin-top:4px; border-color:transparent!important; background:transparent!important;
+  color:var(--ink-soft); font-size:.86rem;
+}
+.result-home:hover{color:var(--ink)!important;background:var(--paper)!important}
+
+/* ==================== ADMIN DIALOG ==================== */
+dialog{
+  width:min(900px,94vw); max-height:90dvh; margin:auto; padding:0;
+  border:1px solid var(--line); border-radius:var(--radius-xl); background:var(--card);
+  color:var(--ink); box-shadow:0 40px 90px -28px rgba(31,27,24,.45); overflow:hidden;
+}
+dialog[open]{ display:flex; flex-direction:column; animation: modalIn 0.3s cubic-bezier(0.2, 0.9, 0.4, 1); }
+dialog:not([open]){display:none}
+dialog::backdrop{ background:rgba(31,27,24,.55); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.96) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+.adm-head{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding:20px 30px; border-bottom:1px solid var(--line);
+}
+.adm-head h2{font-size:1.4rem}
+.adm-body{ flex:1; min-height:0; display:grid; grid-template-columns:260px minmax(0,1fr); overflow:hidden; }
+.adm-preview{
+  padding:24px; background:var(--paper); border-right:1px solid var(--line);
+  display:flex; flex-direction:column; gap:16px; align-items:center;
+}
+.adm-preview label{width:100%;font-size:.82rem;color:var(--ink-soft);margin:0}
+#pv{
+  width:100%; max-width:210px; aspect-ratio:2/3; display:block; border-radius:8px;
+  background:var(--card); border:1px solid var(--line); box-shadow:var(--shadow-soft);
+}
+.adm-fields{ padding:20px 28px 28px; overflow-y:auto; display:flex; flex-direction:column; gap:22px; }
+.adm-group{ display:flex; flex-direction:column; gap:12px; padding-bottom:20px; border-bottom:1px solid var(--line); }
+.adm-group:last-child{border-bottom:0;padding-bottom:0}
+.adm-group-title{ font-size:.7rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-muted); }
+dialog label{ display:flex; flex-direction:column; gap:6px; margin:0; font-size:.86rem; color:var(--ink-soft); }
+dialog label.inline-check{ flex-direction:row; align-items:center; gap:10px; color:var(--ink); font-weight:500; }
+dialog input[type="checkbox"]{ width:20px; height:20px; accent-color:var(--ink); }
+dialog input:not([type="checkbox"]):not([type="range"]), dialog select{
+  width:100%; font:400 .88rem var(--font-ui); padding:10px 14px;
+  border:1px solid var(--line-strong); border-radius:10px; background:var(--card); color:var(--ink);
+}
+dialog input[type="file"]{ font-size:.8rem; padding:8px 12px; background:var(--card); }
+dialog input[type="color"]{ padding: 2px 4px; height: 40px; cursor: pointer; }
+dialog input[type="range"]{ width:100%; accent-color:var(--ink); height:24px; }
+#sliders{ display:grid; grid-template-columns:1fr 1fr; gap:12px 18px; }
+#sliders label span{ display:flex; justify-content:space-between; font-size:.82rem; color:var(--ink); }
+.adm-grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+#testMsg{margin:0;font-size:.84rem;color:var(--ink-soft)}
+.adm-foot{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 28px; border-top:1px solid var(--line); background:var(--paper);
+}
+.adm-foot-right{display:flex;gap:10px}
+
+/* ==================== PRINT RULES ==================== */
+#printArea{display:none}
+@page{size:4in 6in portrait;margin:0}
+@media print{
+  html,body{margin:0;padding:0;height:auto;background:#fff;overflow:visible}
+  body::before{display:none!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea img{display:block;width:4in;height:6in;page-break-after:always}
+  #printArea img:last-child{page-break-after:auto}
+}
+
+/* ==================== PORTRAIT / COMPACT ==================== */
+@media (orientation:portrait) and (max-width:860px){
+  html,body{overflow-y:auto}
+  .screen{height:auto;min-height:100dvh;overflow-y:auto}
+  .home-grid{grid-template-columns:1fr;text-align:center;padding-top:16px;gap:32px}
+  .home-copy{align-items:center}
+  .home-copy h1{text-align:center}
+  .home-cta{flex-direction:column;gap:12px}
+  .home-foot{flex-direction:column;gap:6px;text-align:center}
+  .cols{grid-template-columns:1fr;gap:24px;height:auto}
+  .print-machine-wrapper{width:min(82vw,380px);height:auto;aspect-ratio:2/3;}
+  .adm-body{grid-template-columns:1fr;overflow-y:auto}
+  .adm-preview{border-right:0;border-bottom:1px solid var(--line)}
+  #sliders,.adm-grid-2{grid-template-columns:1fr}
+}
+@media (max-height:600px) and (orientation:landscape){
+  .home-foot{display:none}
+  .topbar{flex-basis:44px;height:44px}
+  .adm-body{overflow-y:auto}
+  #heroBg { height: 95%; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. HOME ==================== -->
+<section class="screen on" id="home">
+  <div class="home-top">
+    <span class="eyebrow">Self-Portrait Studio · 4×6 Print</span>
+    <div class="home-top-right">
+      <button id="fsBtn" aria-label="เต็มจอ" title="เปิด/ปิดเต็มจอ">⛶</button>
+      <button id="gear" aria-label="ตั้งค่า">⚙</button>
+    </div>
+  </div>
+  <div class="home-grid">
+    <div class="home-copy">
+      <img id="logo" alt="โลโก้" hidden>
+      <button id="addLogo">+ อัปโหลดโลโก้ของร้าน</button>
+      <h1 id="heroTitle">tomo<br><em>photobooth</em></h1>
+      <p class="home-lead">เลือกขนาด 4×6 นิ้ว หรือ 2×6 นิ้วยาว (พิมพ์คู่) ถ่ายรูปต่อเนื่องพร้อมฟิลเตอร์มู้ด สแกนรับไฟล์และสั่งพิมพ์ได้ทันทีภายในตู้</p>
+      <div class="home-cta">
+        <button id="start" class="main">START</button>
+        <div class="home-meta">
+          <b>04 / 03 Cuts</b>
+          <span>QR Scan &amp; Instant Print</span>
+        </div>
+      </div>
+    </div>
+    <div class="home-visual" aria-hidden="true">
+      <img id="heroBg" alt="" style="display:none;">
+      <div id="heroBgPlaceholder" style="width: 100%; height: 85%; border-radius: var(--radius-xl); background: var(--paper-deep); border: 1px dashed var(--line-strong); display: flex; align-items:center; justify-content:center; color: var(--ink-muted); font-size: 0.9rem;">
+        ภาพแบนเนอร์ปก (ตั้งค่าได้ใน ⚙)
+      </div>
+    </div>
+  </div>
+  <div class="home-foot">
+    <span>Minimalist Archival Photo Booth</span>
+    <span>Touch Screen Ready · Tap Start to Begin</span>
+  </div>
+</section>
+
+<!-- ==================== 2. PICK FRAME ==================== -->
+<section class="screen" id="pick">
+  <header class="topbar">
+    <div class="topbar-left"><button class="back-btn" data-home>‹ หน้าหลัก</button></div>
+    <ol class="steps"><li class="now">เลือกกรอบ</li><li class="step-pay">ชำระเงิน</li><li>ถ่ายรูป</li><li>รับรูป</li></ol>
+    <div class="topbar-right"><span class="eyebrow">Templates</span></div>
+  </header>
+  <div class="pick-body">
+    <div class="section-head">
+      <h2>เลือกขนาดและกรอบที่ชอบ</h2>
+      <div class="fmt-tabs">
+        <button data-fmt="4x6" class="sel">4×6 นิ้ว (4 รูป)</button>
+        <button data-fmt="2x6">2×6 แบบยาว (3 รูป)</button>
+      </div>
+    </div>
+    <div id="frames"></div>
+    <div class="pick-foot">
+      <button class="ghost" data-home>กลับหน้าหลัก</button>
+      <button class="main" id="toNext">ขั้นตอนต่อไป →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2.5 PAYMENT (หยอดเหรียญ) ==================== -->
+<section class="screen" id="payment">
+  <header class="topbar">
+    <div class="topbar-left"><button class="back-btn" data-home>‹ หน้าหลัก</button></div>
+    <ol class="steps"><li>เลือกกรอบ</li><li class="step-pay now">ชำระเงิน</li><li>ถ่ายรูป</li><li>รับรูป</li></ol>
+    <div class="topbar-right"><span class="eyebrow">Payment</span></div>
+  </header>
+  <div class="pay-body">
+    <div class="pay-card">
+      <div>
+        <h2>ชำระเงินเพื่อเริ่มถ่ายรูป</h2>
+        <p class="pay-desc">กรุณาหยอดเหรียญ แบงก์ หรือสแกนชำระเงิน</p>
+      </div>
+      <div class="pay-amount"><span id="payPrice">100</span> <span>THB</span></div>
+
+      <div class="pay-methods">
+        <div class="pay-method">
+           <div class="pay-icon qrcode-mock"></div>
+           <span>สแกนจ่าย (QR)</span>
+        </div>
+        <div class="pay-method">
+           <div class="pay-icon coin-mock"></div>
+           <span>หยอดเหรียญ/แบงก์</span>
+        </div>
+      </div>
+
+      <div class="pay-status" id="payStatus">รอการชำระเงิน...</div>
+
+      <div class="pay-actions">
+        <button class="ghost" id="cancelPay">ยกเลิก</button>
+        <button class="main" id="mockPay" title="ปุ่มสำหรับให้เจ้าของร้านเทส">จำลองการจ่ายเงิน (TEST)</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. CAMERA BOOTH KIOSK (DARK MODE) ==================== -->
+<section class="screen" id="cam">
+  <header class="topbar">
+    <div class="topbar-left"><button class="back-btn" data-home>‹ หน้าหลัก</button></div>
+    <ol class="steps"><li>เลือกกรอบ</li><li class="step-pay">ชำระเงิน</li><li class="now">ถ่ายรูป</li><li>รับรูป</li></ol>
+    <div class="topbar-right">
+      <span class="live-pill" id="camLive"><span class="live-dot"></span><span id="liveText">STANDBY</span></span>
+    </div>
+  </header>
+
+  <div class="cam-layout">
+    
+    <div class="cam-top-controls">
+      <div class="seg dark-seg" id="filters"></div>
+      <div class="shot-bar dark" id="shotBar" aria-hidden="true"></div>
+    </div>
+
+    <div class="cam-stage-wrap">
+      <div id="stage">
+        <canvas id="view" width="522" height="684"></canvas>
+        <div class="vf-brackets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div id="count"></div>
+      </div>
+      <div class="floating-thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="cam-bottom-controls">
+      <div class="cam-utils left">
+        <div class="seg dark-seg" id="timers"></div>
+      </div>
+
+      <div class="shutter-wrap">
+        <div id="status" class="shutter-status">พร้อมแล้วกดเริ่มถ่าย</div>
+        <button id="shoot" class="shutter-btn" aria-label="ถ่ายรูป"></button>
+        <button id="retake" class="ghost" style="color:#aaa; font-size:0.75rem; border-color:rgba(255,255,255,0.2); min-height: 30px;" hidden>ถ่ายใหม่ทั้งหมด</button>
+        <button id="retryCam" class="ghost" hidden>ลองเปิดกล้องใหม่</button>
+      </div>
+
+      <div class="cam-utils right">
+        <button id="flip" class="icon-btn" title="สลับกล้อง">⇄</button>
+        <button id="flashBtn" class="icon-btn sel" title="แฟลช">⚡</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ==================== 4. RESULT & PRINT ==================== -->
+<section class="screen" id="result">
+  <header class="topbar">
+    <div class="topbar-left"><button class="back-btn" data-home>‹ หน้าหลัก</button></div>
+    <ol class="steps"><li>เลือกกรอบ</li><li class="step-pay">ชำระเงิน</li><li>ถ่ายรูป</li><li class="now">รับรูป</li></ol>
+    <div class="topbar-right"><span class="eyebrow">Ready to Collect</span></div>
+  </header>
+
+  <div class="result-body">
+    <div class="cols">
+      
+      <div class="result-preview">
+        <!-- New Realistic Print Machine Slot -->
+        <div class="print-machine-wrapper">
+          <div class="slot-hardware">
+            <div class="slot-hole"></div>
+          </div>
+          <div class="print-machine">
+            <canvas id="out" width="1200" height="1800"></canvas>
+          </div>
+        </div>
+      </div>
+      
+      <div class="panel result-card">
+        <div class="qr-zone">
+          <div id="qr" hidden></div>
+          <div id="msg" role="status"></div>
+          <button id="upload">สร้าง QR Code</button>
+        </div>
+
+        <div class="hairline"></div>
+
+        <div id="printBox">
+          <div class="stepper">
+            <span class="stepper-label">จำนวนพิมพ์</span>
+            <div class="stepper-ctrl">
+              <button id="minus" aria-label="ลดจำนวน">−</button>
+              <b id="copies">1 ใบ</b>
+              <button id="plus" aria-label="เพิ่มจำนวน">+</button>
+            </div>
+          </div>
+          <button class="main" id="print">ปริ้นรูป (PRINT) 4×6 สี</button>
+          <button id="receipt">ปริ้นใบเสร็จ ขาวดำ 80 มม.</button>
+        </div>
+
+        <div class="export-row">
+          <button id="download">ดาวน์โหลดรูป (JPG)</button>
+          <button id="video" hidden>บันทึกวิดีโอช่วงถ่าย</button>
+        </div>
+        <button class="result-home" data-home>← กลับหน้าหลัก (เริ่มรอบใหม่)</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== ADMIN SETTINGS ==================== -->
+<dialog id="admin">
+  <div class="adm-head">
+    <h2>ตั้งค่าร้าน</h2>
+    <span class="eyebrow">Studio Configuration</span>
+  </div>
+  <div class="adm-body">
+    <div class="adm-preview">
+      <label>ตัวอย่างพรีวิว
+        <select id="pvSel">
+          <optgroup label="กรอบ 4×6">
+            <option value="f0">ลาย 1 (4×6)</option><option value="f1">ลาย 2 (4×6)</option>
+            <option value="f2">ลาย 3 (4×6)</option><option value="f3">ลาย 4 (4×6)</option>
+          </optgroup>
+          <optgroup label="กรอบ 2×6">
+            <option value="t0">ลาย 1 (2×6)</option><option value="t1">ลาย 2 (2×6)</option>
+            <option value="t2">ลาย 3 (2×6)</option><option value="t3">ลาย 4 (2×6)</option>
+          </optgroup>
+        </select>
+      </label>
+      <canvas id="pv" width="1200" height="1800"></canvas>
+    </div>
+    <div class="adm-fields">
+      
+      <div class="adm-group">
+        <div class="adm-group-title">การแสดงผลหน้าแรก (Hero, Logo & Theme)</div>
+        <label>ข้อความหัวเรื่อง (ขึ้นบรรทัดใหม่ใช้ &lt;br&gt;, ตัวเอียงใช้ &lt;em&gt;)<input type="text" id="heroText" value="tomo<br><em>photobooth</em>"></label>
+        <div class="adm-grid-2">
+          <label>โลโก้หน้าแรก (PNG/JPG)<input type="file" accept="image/*" data-file="logo" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+          <label>ภาพแบนเนอร์ปก (PNG/JPG)<input type="file" accept="image/*" data-file="heroBg" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+        </div>
+        <div class="adm-grid-2" style="align-items: center; margin-top: 4px;">
+          <label>สีพื้นหลังของเว็บ (Theme Background)<input type="color" id="bgColor" value="#f8f5f0"></label>
+          <span style="font-size: 0.8rem; color: var(--ink-muted);">เปลี่ยนสีพื้นหลังระบบทั้งหมด</span>
+        </div>
+      </div>
+      
+      <div class="adm-group">
+        <div class="adm-group-title">ระบบรับชำระเงิน (Payment)</div>
+        <label class="inline-check"><input type="checkbox" id="usePayment"> เปิดใช้งานหน้าหยอดเหรียญ/สแกนจ่าย</label>
+        <label>ราคาต่อรอบ (บาท)<input type="number" id="price" min="0" max="2000"></label>
+      </div>
+
+      <div class="adm-group">
+        <div class="adm-group-title">ไฟล์กรอบ 4×6 (1200×1800 px) - 4 ช่อง</div>
+        <span style="font-size: 0.75rem; color: var(--ink-soft); margin-top: -8px;">(อัปโหลดเท่าที่อยากให้โชว์ในระบบ / ดับเบิลคลิกช่องเพื่อลบกรอบออก)</span>
+        <div class="adm-grid-2">
+          <label>ลาย 1<input type="file" accept="image/png" data-file="f0" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+          <label>ลาย 2<input type="file" accept="image/png" data-file="f1" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+          <label>ลาย 3<input type="file" accept="image/png" data-file="f2" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+          <label>ลาย 4<input type="file" accept="image/png" data-file="f3" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+        </div>
+      </div>
+
+      <div class="adm-group">
+        <div class="adm-group-title">ไฟล์กรอบ 2×6 (600×1800 px) - 3 ช่อง</div>
+        <span style="font-size: 0.75rem; color: var(--ink-soft); margin-top: -8px;">(อัปโหลดเท่าที่อยากให้โชว์ในระบบ / ดับเบิลคลิกช่องเพื่อลบกรอบออก)</span>
+        <div class="adm-grid-2">
+          <label>ลาย 1<input type="file" accept="image/png" data-file="t0" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+          <label>ลาย 2<input type="file" accept="image/png" data-file="t1" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+          <label>ลาย 3<input type="file" accept="image/png" data-file="t2" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+          <label>ลาย 4<input type="file" accept="image/png" data-file="t3" title="ดับเบิลคลิกเพื่อลบรูปนี้"></label>
+        </div>
+      </div>
+
+      <div class="adm-group">
+        <div class="adm-group-title">ระยะช่องรูป (%) - ปรับใช้ทั้ง 2 ขนาด</div>
+        <div id="sliders"></div>
+      </div>
+
+      <div class="adm-group">
+        <div class="adm-group-title">เครื่องพิมพ์</div>
+        <label class="inline-check"><input type="checkbox" id="canPrint"> เปิดปุ่มปริ้นรูป</label>
+        <label>จำนวนใบสูงสุดต่อรอบ<input type="number" id="max" min="1" max="10"></label>
+      </div>
+
+      <div class="adm-group">
+        <div class="adm-group-title">ImgBB &amp; ความปลอดภัย</div>
+        <label>ImgBB API Key<input type="password" id="key" autocomplete="off"></label>
+        <div class="row" style="justify-content:flex-start"><button id="test" class="ghost">ทดสอบ ImgBB</button><p id="testMsg" role="status"></p></div>
+        <label>รหัส PIN เข้าหน้าตั้งค่า (เว้นว่าง = ไม่ใช้)<input type="password" id="pin" inputmode="numeric" autocomplete="off"></label>
+      </div>
+
+    </div>
+  </div>
+  <div class="adm-foot">
+    <button id="reset" class="ghost">คืนค่าเริ่มต้น</button>
+    <div class="adm-foot-right">
+      <button id="cancel">ปิด</button>
+      <button class="main" id="save">บันทึกการตั้งค่า</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="flash"></div>
+<div id="printArea"></div>
+
+<script>
+// ===== Kiosk Cursor Hide Logic =====
+let mouseTimer;
+document.addEventListener("mousemove", () => {
+  document.body.classList.add("mouse-active");
+  clearTimeout(mouseTimer);
+  mouseTimer = setTimeout(() => document.body.classList.remove("mouse-active"), 3000);
+});
+
+// ===== Fullscreen Logic =====
+const fsBtn = document.getElementById("fsBtn");
+fsBtn.addEventListener("click", () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(()=>alert("Fullscreen ไม่รองรับเบราว์เซอร์นี้"));
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen();
+  }
+});
+
+// ===== ตั้งค่าตรงนี้ =====
+const IMGBB_API_KEY = "YOUR_IMGBB_API_KEY";
+const MIRROR_SAVED = true; 
+const DEF = {
+  side:5, top:4.5, gx:3, gy:2, bottom:17.5, 
+  canPrint:true, max:5, key:"", pin:"", 
+  heroText: "tomo<br><em>photobooth</em>",
+  bgColor: "#f8f5f0",
+  usePayment: false, price: 100
+};
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let cfg = {...DEF}, files = {}, frames4x6 = [], frames2x6 = [], frame = 0, shots = [], filter = "normal", timer = 3,
+    stream = null, run = 0, busy = false, copies = 1, session = 0, url = "";
+let format = "4x6", totalShots = 4;
+
+function updateCamBadge(active) {
+  const pill = $("#camLive"), txt = $("#liveText");
+  if (!pill || !txt) return;
+  pill.classList.toggle("is-live", !!active);
+  txt.textContent = active ? "LIVE VIEW" : "STANDBY";
+}
+
+/* ---------- IndexedDB ---------- */
+const db = new Promise((ok, no) => {
+  const r = indexedDB.open("photobooth", 4);
+  r.onupgradeneeded = () => {
+    if(!r.result.objectStoreNames.contains("kv")) r.result.createObjectStore("kv");
+  };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const idb = async (mode, fn) => {
+  const d = await db;
+  return new Promise((ok, no) => {
+    const t = d.transaction("kv", mode), r = fn(t.objectStore("kv"));
+    t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error);
+  });
+};
+
+/* ---------- เลย์เอาต์ช่องรูป ---------- */
+function slots4x6(c = cfg) {
+  const x = c.side*12, y = c.top*18, gx = c.gx*12, gy = c.gy*18;
+  const w = (1200-2*x-gx)/2, h = (1800-y-c.bottom*18-gy)/2;
+  return [0,1,2,3].map(i => [x+(i%2)*(w+gx), y+(i>>1)*(h+gy), w, h]);
+}
+function slots2x6(c = cfg) {
+  const x = (c.side/100)*600, y = (c.top/100)*1800, gy = (c.gy/100)*1800;
+  const w = 600 - 2*x;
+  const h = (1800 - y - (c.bottom/100)*1800 - 2*gy) / 3;
+  return [0,1,2].map(i => [x, y + i*(h+gy), w, h]);
+}
+function defaultFrame(i, type) {
+  const is2x6 = type === '2x6';
+  const w = is2x6 ? 600 : 1200;
+  const c = document.createElement("canvas"); c.width = w; c.height = 1800;
+  const g = c.getContext("2d"), [bg, fg, text] = [["#f3d9de","#8d4459","sweet day"],["#fffaf0","#4a2f3d","our memory"],["#4a2f3d","#f7e6c9","good times"],["#dbe7df","#2f4a3d","little joy"]][i % 4];
+  g.fillStyle = bg; g.fillRect(0,0,w,1800);
+  (is2x6 ? slots2x6() : slots4x6()).forEach(s => g.clearRect(...s));
+  g.fillStyle = fg; g.textAlign = "center"; g.font = "600 " + (is2x6 ? "60px" : "100px") + " Trirong, serif";
+  g.fillText(text, w/2, 1800-cfg.bottom*9+10);
+  g.font = (is2x6 ? "24px" : "40px") + " sans-serif";
+  g.fillText(new Date().toLocaleDateString("th-TH"), w/2, 1800-cfg.bottom*9+(is2x6 ? 60 : 90));
+  return c;
+}
+
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function blobImg(b) { const u = URL.createObjectURL(b); try { return await loadImg(u); } finally { URL.revokeObjectURL(u); } }
+
+async function buildFrames() {
+  await document.fonts.ready;
+  
+  let active4x6 = [0,1,2,3].filter(i => files["f"+i]);
+  if(active4x6.length === 0) active4x6 = [0]; 
+  frames4x6 = await Promise.all(active4x6.map(i => files["f"+i] ? blobImg(files["f"+i]).catch(() => defaultFrame(i, '4x6')) : defaultFrame(i, '4x6')));
+
+  let active2x6 = [0,1,2,3].filter(i => files["t"+i]);
+  if(active2x6.length === 0) active2x6 = [0];
+  frames2x6 = await Promise.all(active2x6.map(i => files["t"+i] ? blobImg(files["t"+i]).catch(() => defaultFrame(i, '2x6')) : defaultFrame(i, '2x6')));
+}
+
+function thumb(f) {
+  const c = Object.assign(document.createElement("canvas"), {width: f.width > 600 ? 400 : 260, height:600});
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(239, 234, 225, 0.4)"; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(f, 0, 0, c.width, 600); return c.toDataURL();
+}
+
+function applyUIFromCfg() {
+  $("#heroTitle").innerHTML = cfg.heroText || DEF.heroText;
+  document.documentElement.style.setProperty('--paper', cfg.bgColor || DEF.bgColor);
+  
+  // Update Steps visibility for payment
+  $$(".step-pay").forEach(el => el.hidden = !cfg.usePayment);
+  $("#payPrice").textContent = cfg.price !== undefined ? cfg.price : 100;
+}
+
+function renderFramesList() {
+  const list = format === "4x6" ? frames4x6 : frames2x6;
+  $("#frames").replaceChildren(...list.map((f,i) => {
+    const b = document.createElement("button");
+    const wrap = document.createElement("div");
+    wrap.className = "img-wrap";
+    const img = new Image();
+    img.src = thumb(f); img.alt = "กรอบ " + (i+1);
+    wrap.append(img);
+    b.append(wrap);
+    b.onclick = () => { frame = i; [...$("#frames").children].forEach((x,n) => x.className = n === i ? "sel" : ""); };
+    return b;
+  }));
+  frame = 0;
+  if ($("#frames").children.length) $("#frames").children[0].className = "sel";
+}
+
+/* ---------- ฟิลเตอร์ ---------- */
+function applyFilter(g, w, h, f) {
+  if (f === "normal") return;
+  const im = g.getImageData(0,0,w,h), d = im.data;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], gr = d[i+1], b = d[i+2];
+    if (f === "mono") r = gr = b = .299*r + .587*gr + .114*b;
+    else if (f === "soft") { r = 24 + r*.92; gr = 22 + gr*.92; b = 24 + b*.92; }
+    else { r = r*1.06+8; gr = gr*1.01+3; b = b*.9; }
+    d[i] = r; d[i+1] = gr; d[i+2] = b;
+  }
+  g.putImageData(im,0,0);
+}
+function cover(g, src, sw, sh, x, y, w, h) {
+  const k = Math.max(w/sw, h/sh), cw = w/k, ch = h/k;
+  g.drawImage(src, (sw-cw)/2, (sh-ch)/2, cw, ch, x, y, w, h);
+}
+function filtered(shot, w = 522, h = 684) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d", {willReadFrequently:true});
+  cover(g, shot, shot.width, shot.height, 0, 0, w, h); applyFilter(g, w, h, filter);
+  return c;
+}
+
+/* ---------- เสียงชัตเตอร์ Web Audio API ---------- */
+function playShutterSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    const bufferSize = ctx.sampleRate * 0.05; // 50ms click
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; // White noise
+    
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(1, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.04);
+    
+    // Lowpass filter to make it sound like mechanical click rather than pure static
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1500;
+    
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start();
+  } catch(e) { console.log("Audio not supported"); }
+}
+
+/* ---------- หน้าจอ & กล้อง ---------- */
+function show(id) { $$(".screen").forEach(s => {
+    if(s.id === id) { s.classList.add("on"); } else { s.classList.remove("on"); }
+  }); 
+  scrollTo(0,0); 
+}
+const video = Object.assign(document.createElement("video"), {muted:true, playsInline:true});
+const view = $("#view"), vg = view.getContext("2d", {willReadFrequently:true});
+
+function mirrorDraw(g, w, h, mirror) {
+  g.save(); if (mirror) { g.translate(w,0); g.scale(-1,1); }
+  cover(g, video, video.videoWidth, video.videoHeight, 0, 0, w, h); g.restore();
+}
+function loop() {
+  if (!stream) return;
+  if (video.videoWidth) { 
+    vg.clearRect(0,0,522,684);
+    mirrorDraw(vg, 522, 684, facing === "user"); applyFilter(vg, 522, 684, filter);
+    const i = [...Array(totalShots).keys()].find(n => !shots[n]);
+    const f = format === "4x6" ? frames4x6[frame] : frames2x6[frame];
+    if (i !== undefined && f) { 
+        const sData = format === "4x6" ? slots4x6() : slots2x6();
+        const [x,y,w,h] = sData[i], kx = f.width / (format === "4x6" ? 1200 : 600), ky = f.height / 1800; 
+        vg.drawImage(f, x*kx, y*ky, w*kx, h*ky, 0, 0, 522, 684); 
+    } 
+  }
+  requestAnimationFrame(loop);
+}
+function stopCam() { stream?.getTracks().forEach(t => t.stop()); stream = null; updateCamBadge(false); }
+async function startCam() {
+  stopCam(); const mine = session;
+  $("#retryCam").hidden = true; $("#shoot").disabled = true; $("#status").textContent = "กำลังเปิดกล้อง...";
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:facing, width:{ideal:1920}, height:{ideal:1080}}});
+    if (mine !== session) return s.getTracks().forEach(t => t.stop());
+    stream = video.srcObject = s; await video.play(); updateCamBadge(true); loop(); drawThumbs();
+  } catch (e) {
+    if (mine !== session) return;
+    updateCamBadge(false);
+    $("#status").textContent = e.name === "NotAllowedError" ? "ยังไม่ได้อนุญาตให้กล้องทำงาน" : "เปิดกล้องไม่ได้";
+    $("#retryCam").hidden = false;
+  }
+}
+
+function finishSession() {
+  if(busy) return;
+  busy = true; 
+  $("#status").textContent = "กำลังสร้างรูปภาพ...";
+  $("#shoot").disabled = true;
+  
+  setTimeout(() => {
+    stopCam(); 
+    compose(); 
+    setCopies(1); 
+    $("#printBox").hidden = !cfg.canPrint; 
+    
+    show("result"); 
+    upload();
+    
+    $("#out").classList.remove("printed");
+    requestAnimationFrame(() => {
+      setTimeout(() => $("#out").classList.add("printed"), 100);
+    });
+  }, 1200);
+}
+
+function drawThumbs() {
+  const done = shots.filter(Boolean).length;
+  const nextIdx = [...Array(totalShots).keys()].find(n => !shots[n]);
+
+  $("#thumbs").replaceChildren(...[...Array(totalShots).keys()].map(i => {
+    if (!shots[i]) return Object.assign(document.createElement("span"), {textContent:i+1});
+    const c = filtered(shots[i], 128, 168); c.title = "แตะเพื่อถ่ายรูปนี้ใหม่";
+    c.onclick = () => { if (!busy) { delete shots[i]; drawThumbs(); } };
+    return c;
+  }));
+
+  const bar = $("#shotBar");
+  if (bar) [...bar.children].forEach((s, i) => {
+    s.className = shots[i] ? "filled" : (i === nextIdx ? "now" : "");
+  });
+
+  if (done === totalShots) {
+    finishSession(); 
+  } else {
+    $("#status").textContent = done ? `กำลังถ่ายรูปที่ ${done + 1}/${totalShots}` : "พร้อมแล้วกดเริ่มถ่าย";
+    $("#shoot").disabled = busy || !stream;
+    
+    const retakeBtn = $("#retake");
+    if(retakeBtn) retakeBtn.hidden = done === 0;
+  }
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function shoot() {
+  if (busy || !stream) return;
+  busy = true; const mine = run; startRec();
+  const stage = $("#stage"), countEl = $("#count");
+  for (let i = 0; i < totalShots; i++) {
+    if (shots[i]) continue;
+    drawThumbs();
+    stage.dataset.counting = "1";
+    for (let n = timer; n > 0; n--) {
+      countEl.textContent = n;
+      countEl.classList.remove("pop"); void countEl.offsetWidth; countEl.classList.add("pop");
+      await sleep(1000);
+      if (mine !== run) { delete stage.dataset.counting; return; }
+    }
+    delete stage.dataset.counting;
+    countEl.textContent = "";
+    
+    // Play Shutter Sound precisely here
+    playShutterSound();
+    
+    const c = document.createElement("canvas"); c.width = 783; c.height = 1026;
+    mirrorDraw(c.getContext("2d"), 783, 1026, MIRROR_SAVED && facing === "user"); shots[i] = c;
+    
+    const flashEl = $("#flash");
+    if (useFlash) {
+      flashEl.style.transition = "none"; flashEl.style.opacity = "1";
+      requestAnimationFrame(() => {
+        flashEl.style.transition = "opacity 0.6s ease-out";
+        flashEl.style.opacity = "0";
+      });
+    }
+    
+    await sleep(700); if (mine !== run) return;
+  }
+  rec?.stop(); rec = null; busy = false; drawThumbs();
+}
+
+function chips(el, list, get, set) {
+  const draw = () => el.replaceChildren(...list.map(([v,t]) => {
+    const b = document.createElement("button"); b.textContent = t; b.className = get() === v ? "sel" : "";
+    b.onclick = () => { set(v); draw(); }; return b;
+  })); draw();
+}
+
+let facing = "user", useFlash = true, rec = null, clip = null;
+function startRec() {
+  clip = null;
+  if (!window.MediaRecorder || !view.captureStream) return;
+  const parts = [], mine = session, r = new MediaRecorder(view.captureStream(30));
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => { if (mine !== session) return; clip = new Blob(parts, {type:r.mimeType}); $("#video").hidden = false; };
+  r.start(); rec = r;
+}
+$("#flip").onclick = () => { if (busy) return; facing = facing === "user" ? "environment" : "user"; startCam(); };
+$("#flashBtn").onclick = e => { useFlash = !useFlash; e.target.className = useFlash ? "icon-btn sel" : "icon-btn"; };
+$("#video").onclick = () => { if (clip) Object.assign(document.createElement("a"), {href:URL.createObjectURL(clip), download:"moment." + (clip.type.includes("mp4") ? "mp4" : "webm")}).click(); };
+
+/* ---------- ผลลัพธ์ ---------- */
+function compose() {
+  const g = $("#out").getContext("2d");
+  g.fillStyle = cfg.bgColor || "#fff"; g.fillRect(0,0,1200,1800);
+  
+  if(format === "4x6") {
+    slots4x6().forEach(([x,y,w,h], i) => g.drawImage(filtered(shots[i], Math.round(w), Math.round(h)), x, y, w, h));
+    g.drawImage(frames4x6[frame], 0, 0, 1200, 1800);
+  } else {
+    const strip = document.createElement("canvas");
+    strip.width = 600; strip.height = 1800;
+    const sg = strip.getContext("2d");
+    sg.fillStyle = cfg.bgColor || "#fff"; sg.fillRect(0,0,600,1800);
+    slots2x6().forEach(([x,y,w,h], i) => sg.drawImage(filtered(shots[i], Math.round(w), Math.round(h)), x, y, w, h));
+    sg.drawImage(frames2x6[frame], 0, 0, 600, 1800);
+    
+    g.drawImage(strip, 0, 0);
+    g.drawImage(strip, 600, 0);
+    
+    g.beginPath(); g.moveTo(600, 0); g.lineTo(600, 1800);
+    g.strokeStyle = "rgba(0,0,0,0.15)"; g.setLineDash([15, 15]); g.lineWidth = 2; g.stroke();
+  }
+}
+
+const say = t => $("#msg").textContent = t;
+async function upload() {
+  if (url || $("#upload").disabled) return;
+  const key = cfg.key || IMGBB_API_KEY, mine = session;
+  if (!key || key === "YOUR_IMGBB_API_KEY") return say("ยังไม่ได้ใส่ ImgBB API Key ยังปริ้นและดาวน์โหลดได้");
+  $("#upload").disabled = true; say("กำลังอัปโหลดรูป...");
+  const abort = new AbortController(), t = setTimeout(() => abort.abort(), 30000);
+  try {
+    const body = new FormData(); body.append("image", $("#out").toDataURL("image/jpeg", .92).split(",")[1]);
+    const r = await fetch("https://api.imgbb.com/1/upload?key=" + encodeURIComponent(key), {method:"POST", body, signal:abort.signal});
+    const j = await r.json(); if (!j.success) throw Error(j.error?.message);
+    if (mine !== session) return;
+    if (!window.QRCode) return say("โหลดตัวสร้าง QR ไม่ได้ ลิงก์รูป: " + j.data.url_viewer);
+    url = j.data.url_viewer; $("#qr").hidden = false;
+    new QRCode($("#qr"), {text:url, width:260, height:260});
+    $("#upload").hidden = true; say("สแกนเพื่อรับรูปลงมือถือ");
+  } catch (e) {
+    if (mine === session) { say("อัปโหลดไม่สำเร็จ ลองใหม่"); $("#upload").textContent = "ลองอัปโหลดใหม่"; }
+  } finally { clearTimeout(t); if (mine === session) $("#upload").disabled = false; }
+}
+
+function setCopies(n) {
+  copies = Math.min(cfg.max, Math.max(1, n)); $("#copies").textContent = copies + " ใบ";
+  $("#minus").disabled = copies <= 1; $("#plus").disabled = copies >= cfg.max;
+}
+const pageStyle = document.head.appendChild(document.createElement("style"));
+async function printOut(thermal) {
+  const btns = [$("#print"), $("#receipt")]; if (btns[0].disabled) return;
+  btns.forEach(x => x.disabled = true); say("กำลังส่งไปยังเครื่องพิมพ์...");
+  let c = $("#out");
+  if (thermal) {
+    c = Object.assign(document.createElement("canvas"), {width:576, height:864});
+    const g = c.getContext("2d"); g.drawImage($("#out"), 0, 0, 576, 864);
+    applyFilter(g, 576, 864, "mono");
+  }
+  pageStyle.textContent = thermal ? "@media print{@page{size:80mm 115mm;margin:0}#printArea img{width:72mm;height:108mm;margin:0 auto}}" : "";
+  const src = c.toDataURL("image/png");
+  const imgs = Array.from({length:copies}, () => Object.assign(new Image(), {src}));
+  $("#printArea").replaceChildren(...imgs);
+  await Promise.all(imgs.map(i => i.decode()));
+  window.print();
+  setTimeout(() => btns.forEach(x => x.disabled = false), 3000);
+}
+$("#print").onclick = () => printOut(false);
+$("#receipt").onclick = () => printOut(true);
+$("#download").onclick = () => Object.assign(document.createElement("a"), {href:$("#out").toDataURL("image/jpeg", .95), download:`studio-${Date.now()}.jpg`}).click();
+
+function home() {
+  session++; run++; rec?.stop(); rec = null; clip = null; facing = "user"; $("#video").hidden = true; busy = false; stopCam(); shots = []; url = ""; filter = "normal"; timer = 3;
+  delete $("#stage").dataset.counting;
+  $("#count").textContent = ""; $("#qr").replaceChildren(); $("#qr").hidden = true; say("");
+  $("#printArea").replaceChildren(); $("#upload").hidden = false; $("#upload").disabled = false;
+  $("#upload").textContent = "สร้าง QR Code"; $("#print").disabled = $("#receipt").disabled = false; setCopies(1); 
+  
+  // Reset payment mock UI
+  $("#payStatus").textContent = "รอการชำระเงิน...";
+  $("#payStatus").className = "pay-status";
+  $("#mockPay").disabled = false;
+  $("#cancelPay").disabled = false;
+
+  show("home");
+}
+
+/* ---------- ปุ่มและ Logic การเปลี่ยนหน้า ---------- */
+$$("[data-home]").forEach(b => b.onclick = home);
+$("#start").onclick = async () => {
+  await buildFrames();
+  renderFramesList();
+  show("pick");
+};
+
+$$("[data-fmt]").forEach(b => b.onclick = (e) => {
+  $$("[data-fmt]").forEach(x => x.classList.remove("sel"));
+  e.target.classList.add("sel");
+  format = e.target.dataset.fmt;
+  totalShots = format === "4x6" ? 4 : 3;
+  renderFramesList();
+});
+
+function setupCam() {
+  shots = [];
+  const bar = $("#shotBar");
+  if (bar) bar.replaceChildren(...Array.from({length: totalShots}, () => document.createElement("span")));
+  
+  chips($("#timers"), [[3,"3 วิ"],[5,"5 วิ"],[10,"10 วิ"]], () => timer, v => timer = v);
+  chips($("#filters"), [["normal","Original"],["soft","Soft"],["mono","Mono"],["warm","Warm"]], () => filter, v => { filter = v; drawThumbs(); });
+  show("cam"); drawThumbs(); startCam();
+}
+
+$("#toNext").onclick = () => {
+  if(cfg.usePayment) {
+    show("payment");
+  } else {
+    setupCam();
+  }
+};
+
+$("#mockPay").onclick = () => {
+  const st = $("#payStatus");
+  st.textContent = "ชำระเงินสำเร็จ!";
+  st.classList.add("success");
+  $("#mockPay").disabled = true;
+  $("#cancelPay").disabled = true;
+  setTimeout(() => {
+    setupCam();
+  }, 1200);
+};
+$("#cancelPay").onclick = home;
+
+$("#shoot").onclick = shoot;
+$("#retryCam").onclick = startCam;
+$("#retake").onclick = () => { shots = []; drawThumbs(); };
+$("#upload").onclick = upload;
+$("#minus").onclick = () => setCopies(copies-1);
+$("#plus").onclick = () => setCopies(copies+1);
+
+/* ---------- Admin ---------- */
+let draft, draftFiles;
+const names = {side:"ขอบซ้าย-ขวา", top:"ขอบบน", gx:"ช่องว่างคอลัมน์", gy:"ช่องว่างแถว", bottom:"ขอบล่าง"};
+async function preview() {
+  const v = $("#pvSel").value, g = $("#pv").getContext("2d");
+  const is2x6 = v.startsWith("t");
+  const w = is2x6 ? 600 : 1200;
+  
+  const f = draftFiles[v] ? await blobImg(draftFiles[v]) : null;
+  g.clearRect(0,0,1200,1800);
+  (is2x6 ? slots2x6(draft) : slots4x6(draft)).forEach((s,n) => { 
+    g.fillStyle = "#b9b0a5"; g.fillRect(...s); 
+    g.fillStyle = "#fff"; g.font = "120px sans-serif"; g.fillText(n+1, s[0]+40, s[1]+140); 
+  });
+  if (f) g.drawImage(f, 0, 0, w, 1800);
+  else { g.strokeStyle = "#1f1b18"; g.lineWidth = 12; g.strokeRect(0,0,w,1800); }
+}
+function fillAdmin() {
+  $("#sliders").replaceChildren(...Object.entries(names).map(([k,n]) => {
+    const l = document.createElement("label"), s = document.createElement("span"), r = document.createElement("input");
+    Object.assign(r, {type:"range", min:0, max:k === "bottom" ? 35 : 15, step:.1, value:draft[k]});
+    r.oninput = () => { draft[k] = +r.value; s.textContent = `${n} ${r.value}%`; preview(); };
+    s.textContent = `${n} ${draft[k]}%`; l.append(s,r); return l;
+  }));
+  $("#canPrint").checked = draft.canPrint; $("#max").value = draft.max; 
+  $("#key").value = draft.key; $("#heroText").value = draft.heroText || DEF.heroText;
+  $("#bgColor").value = draft.bgColor || DEF.bgColor;
+  $("#usePayment").checked = draft.usePayment || false;
+  $("#price").value = draft.price !== undefined ? draft.price : 100;
+  $$("[data-file]").forEach(i => i.value = ""); preview();
+}
+$("#gear").onclick = $("#addLogo").onclick = () => {
+  if (cfg.pin && prompt("ใส่รหัส PIN") !== cfg.pin) return;
+  $("#testMsg").textContent = ""; $("#pin").value = cfg.pin; draft = {...cfg}; draftFiles = {...files}; fillAdmin(); $("#admin").showModal(); };
+$("#cancel").onclick = () => $("#admin").close();
+$("#test").onclick = async () => {
+  const key = $("#key").value.trim() || IMGBB_API_KEY, out = $("#testMsg");
+  if (key === "YOUR_IMGBB_API_KEY") return out.textContent = "กรอก API Key ก่อน";
+  out.textContent = "กำลังทดสอบ...";
+  try {
+    const body = new FormData(); body.append("image", "R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==");
+    const j = await (await fetch("https://api.imgbb.com/1/upload?expiration=600&key=" + encodeURIComponent(key), {method:"POST", body})).json();
+    out.textContent = j.success ? "✓ สำเร็จ บันทึกการตั้งค่าได้เลย" : "ไม่สำเร็จ: " + (j.error?.message || "ตรวจ API Key");
+  } catch { out.textContent = "ติดต่อ ImgBB ไม่ได้"; }
+};
+$("#pvSel").onchange = preview;
+
+// Double click input to clear logic
+$$("[data-file]").forEach(i => {
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    try {
+      const img = await blobImg(f), k = i.dataset.file;
+      draftFiles[k] = f; 
+      if (k !== "logo" && k !== "heroBg") { $("#pvSel").value = k; preview(); }
+    } catch { alert("เปิดไฟล์รูปนี้ไม่ได้"); }
+  };
+  i.ondblclick = () => {
+    i.value = "";
+    delete draftFiles[i.dataset.file];
+    if (i.dataset.file !== "logo" && i.dataset.file !== "heroBg") preview();
+  };
+});
+
+$("#reset").onclick = () => { draft = {...DEF}; draftFiles = {}; fillAdmin(); };
+
+function showLogoAndHero() {
+  $("#logo").hidden = !files.logo; 
+  $("#addLogo").hidden = !!files.logo;
+  if (files.logo) { URL.revokeObjectURL($("#logo").src); $("#logo").src = URL.createObjectURL(files.logo); }
+  
+  const heroBg = $("#heroBg"), heroPh = $("#heroBgPlaceholder");
+  if (files.heroBg) {
+    URL.revokeObjectURL(heroBg.src);
+    heroBg.src = URL.createObjectURL(files.heroBg);
+    heroBg.style.display = "block"; heroPh.style.display = "none";
+  } else {
+    heroBg.style.display = "none"; heroPh.style.display = "flex";
+  }
+}
+
+$("#save").onclick = async () => {
+  draft.canPrint = $("#canPrint").checked; draft.max = Math.min(10, Math.max(1, +$("#max").value || 1)); 
+  draft.key = $("#key").value.trim(); draft.pin = $("#pin").value.trim();
+  draft.heroText = $("#heroText").value;
+  draft.bgColor = $("#bgColor").value;
+  draft.usePayment = $("#usePayment").checked;
+  draft.price = +$("#price").value || 0;
+
+  cfg = draft; files = draftFiles; 
+  applyUIFromCfg(); showLogoAndHero(); 
+  $("#admin").close();
+  try { await idb("readwrite", s => s.put({cfg, files}, "settings")); }
+  catch { alert("บันทึกถาวรไม่สำเร็จ การตั้งค่าจะใช้ได้จนกว่าจะปิดหน้านี้"); }
+};
+idb("readonly", s => s.get("settings")).then(v => { 
+  if (v) { cfg = {...DEF, ...v.cfg}; files = v.files; } 
+}).catch(() => {}).finally(() => { 
+  applyUIFromCfg(); showLogoAndHero(); 
+});
+</script>
+</body>
+</html>
